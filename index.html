@@ -1,0 +1,193 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TableFlow — Restaurant OS</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap');
+:root{--bg:#080e19;--panel:#101a2a;--panel2:#142238;--line:#23334a;--blue:#79baff;--text:#edf5ff;--muted:#8da1ba;--green:#54d6a0;--red:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif}button,input{font:inherit}button{cursor:pointer;border:0}h1,h2,h3{font-family:Outfit,sans-serif;margin:0} .hidden{display:none!important}
+.btn{padding:11px 16px;border-radius:10px;background:var(--blue);color:#07111e;font-weight:800}.btn.secondary{background:#1b2b42;color:var(--text);border:1px solid var(--line)}.btn.danger{background:#512b38;color:#ffc3c3}.muted{color:var(--muted)}small{color:var(--muted)}
+input{background:#0a1423;border:1px solid var(--line);border-radius:10px;padding:13px;color:white;width:100%;outline:none}input:focus{border-color:var(--blue)}
+#auth{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 0%,#193c60 0%,#080e19 55%)}.auth-card{width:min(420px,100%);padding:32px;background:#101a2a;border:1px solid var(--line);border-radius:22px;box-shadow:0 25px 80px #0008}.brand{font:800 25px Outfit;letter-spacing:-1px}.brand span{color:var(--blue)}.auth-card h1{font-size:28px;margin:30px 0 8px}.field{margin:16px 0}.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:8px}.auth-actions{display:flex;gap:10px}.auth-actions button{flex:1}.auth-note{font-size:12px;color:var(--muted);line-height:1.6;margin-top:20px}
+#app{display:flex;min-height:100vh}.sidebar{width:245px;background:#0c1523;border-right:1px solid var(--line);padding:25px 16px;display:flex;flex-direction:column;flex-shrink:0}.sidebar .brand{padding:0 12px 30px}.nav-label{font-size:10px;letter-spacing:2px;color:#657b96;padding:12px}.nav button{display:flex;gap:13px;align-items:center;width:100%;padding:13px 14px;background:transparent;color:var(--muted);text-align:left;border-radius:10px;margin:3px 0}.nav button.active,.nav button:hover{background:#172941;color:white}.nav .ico{width:20px;text-align:center}.sidebar-bottom{margin-top:auto;padding:12px}
+.main{flex:1;min-width:0}.topbar{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 30px;background:#0c1523}.topbar h2{font-size:20px}.content{padding:30px;max-width:1400px;margin:auto}.welcome{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:26px}.welcome h1{font-size:28px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:24px}.stat,.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}.stat small{font-size:12px}.stat strong{display:block;font:700 29px Outfit;margin-top:12px}.stat .trend{font-size:12px;color:var(--green);margin-top:5px}.grid2{display:grid;grid-template-columns:1.5fr 1fr;gap:18px}.card h3{font-size:17px;margin-bottom:18px}.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}.section-head h2{font-size:23px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:14px 10px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);font-weight:500}td{color:#e1ecf9}.pill{display:inline-block;padding:5px 9px;border-radius:30px;font-size:11px;background:#1d334b;color:#a9d5ff}.pill.green{background:#173c32;color:#78e3b6}.pill.orange{background:#45351e;color:#f7c878}.pill.red{background:#45232b;color:#ffaaaa}
+.order-list{display:grid;gap:12px}.order{background:#0d1726;border:1px solid var(--line);padding:15px;border-radius:12px}.order-top{display:flex;justify-content:space-between;gap:10px}.order-items{font-size:13px;color:var(--muted);margin:12px 0}.order-actions{display:flex;gap:8px;flex-wrap:wrap}.order-actions button{font-size:12px;padding:8px 10px}
+.menu-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.menu-item{background:#0d1726;border:1px solid var(--line);border-radius:14px;padding:16px}.menu-item h3{margin-bottom:8px}.menu-item .price{color:var(--blue);font-weight:800;margin:10px 0}.menu-item button{margin-top:8px}
+.table-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.table-tile{padding:22px;background:#0d1726;border:1px solid var(--line);border-radius:14px;text-align:center}.table-tile strong{font:700 24px Outfit;display:block;margin:10px}.table-tile a{color:var(--blue);font-size:12px;word-break:break-all}
+.empty{padding:35px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
+.modal-bg{position:fixed;inset:0;background:#000a;display:grid;place-items:center;padding:18px;z-index:10}.modal{width:min(430px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px}.modal h2{margin-bottom:18px}.modal .field{margin:12px 0}.modal-actions{display:flex;gap:10px;margin-top:18px}.modal-actions>*{flex:1}
+#customer{min-height:100vh;background:#f4f6f9;color:#172334;padding-bottom:90px}.customer-head{background:#0c1728;color:white;padding:28px 20px 35px;border-radius:0 0 24px 24px}.customer-head .brand{font-size:23px}.customer-head h1{margin-top:22px;font-size:29px}.customer-body{max-width:650px;margin:auto;padding:20px}.customer-category{font:700 18px Outfit;margin:25px 0 12px}.food{display:flex;justify-content:space-between;gap:14px;padding:16px 0;border-bottom:1px solid #e0e5eb}.food p{font-size:13px;color:#718095;margin:6px 0}.food strong{display:block;margin-top:9px}.food button{align-self:center;background:#e5f2ff;color:#1763a5;padding:9px 16px;border-radius:9px;font-weight:800}.cartbar{position:fixed;bottom:0;left:0;right:0;background:#0c1728;color:white;padding:14px 20px;display:flex;justify-content:space-between;align-items:center}.customer-body input{background:white;color:#172334;border-color:#dce3eb}
+@media(max-width:900px){.sidebar{width:75px;padding:20px 8px}.sidebar .brand{font-size:0;padding:0 12px 25px}.sidebar .brand span{font-size:22px}.nav button{justify-content:center;font-size:0}.nav .ico{font-size:18px}.sidebar-bottom button{font-size:0}.stats{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}.menu-grid{grid-template-columns:repeat(2,1fr)}.table-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.topbar{padding:0 15px}.content{padding:20px 14px}.welcome{align-items:flex-start;flex-direction:column}.stats{gap:9px}.stat{padding:14px}.stat strong{font-size:23px}.menu-grid{grid-template-columns:1fr}.table-grid{grid-template-columns:repeat(2,1fr)}th,td{padding:10px 5px;font-size:11px}.sidebar{width:58px}.section-head h2{font-size:20px}}
+</style>
+</head>
+<body>
+
+<section id="auth">
+ <div class="auth-card">
+  <div class="brand">table<span>flow</span>.</div>
+  <h1>Welcome back.</h1>
+  <p class="muted">Your restaurant, beautifully organised.</p>
+  <div class="field"><label>Email address</label><input id="email" type="email" placeholder="you@restaurant.com"></div>
+  <div class="field"><label>Password</label><input id="password" type="password" placeholder="At least 6 characters"></div>
+  <div class="auth-actions">
+   <button class="btn" onclick="signIn()">Log in</button>
+   <button class="btn secondary" onclick="signUp()">Sign up</button>
+  </div>
+  <p id="authMsg" class="auth-note">Create your restaurant owner account to get started.</p>
+ </div>
+</section>
+
+<section id="app" class="hidden">
+ <aside class="sidebar">
+  <div class="brand">table<span>flow.</span></div>
+  <div class="nav">
+   <button class="active" data-page="overview" onclick="showPage('overview',this)"><span class="ico">⌂</span>Overview</button>
+   <button data-page="orders" onclick="showPage('orders',this)"><span class="ico">▤</span>Orders</button>
+   <button data-page="kitchen" onclick="showPage('kitchen',this)"><span class="ico">♨</span>Kitchen</button>
+   <button data-page="menu" onclick="showPage('menu',this)"><span class="ico">☷</span>Menu</button>
+   <button data-page="tables" onclick="showPage('tables',this)"><span class="ico">▦</span>Tables & QR</button>
+  </div>
+  <div class="sidebar-bottom"><button class="btn secondary" style="width:100%" onclick="signOut()">↪ Log out</button></div>
+ </aside>
+ <main class="main">
+  <header class="topbar"><h2 id="pageTitle">Overview</h2><span class="pill green">● Demo workspace</span></header>
+  <div class="content" id="pageContent"></div>
+ </main>
+</section>
+
+<section id="customer" class="hidden">
+ <div class="customer-head"><div class="brand">table<span>flow.</span></div><h1>Fresh food. Good mood.</h1><p style="color:#a8bad0">Explore our menu and order at your table.</p><span id="tableLabel" class="pill">Table 1</span></div>
+ <div class="customer-body">
+  <div id="customerMenu"></div>
+  <div style="margin-top:25px"><label style="font-weight:700">Special instructions</label><input id="customerNote" placeholder="Less spicy, no onions..." style="margin-top:8px"></div>
+ </div>
+ <div class="cartbar"><div><strong id="cartTotal">₹0</strong><small style="display:block">Your order total</small></div><button class="btn" onclick="placeOrder()">Place order →</button></div>
+</section>
+
+<div id="modalRoot"></div>
+
+<script>
+const SUPABASE_URL = "https://xksmggllcnjkqhyurkej.supabase.co";
+const SUPABASE_KEY = "sb_publishable_tP44OzrP1lg4GAcKJld97A_ZXl4Ty_J";
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let currentUser=null;
+let page="overview";
+let cart={};
+let menu=JSON.parse(localStorage.getItem("tf_menu")||"null") || [
+ {id:1,name:"Classic Margherita",category:"Pizza",price:249,description:"Tomato, mozzarella and basil",available:true},
+ {id:2,name:"Farmhouse Pizza",category:"Pizza",price:329,description:"Fresh vegetables and cheese",available:true},
+ {id:3,name:"Crispy French Fries",category:"Sides",price:129,description:"Golden and crispy",available:true},
+ {id:4,name:"Paneer Tikka Wrap",category:"Mains",price:199,description:"Spiced paneer with fresh salad",available:true},
+ {id:5,name:"Cold Coffee",category:"Drinks",price:149,description:"Chilled creamy coffee",available:true},
+ {id:6,name:"Chocolate Brownie",category:"Desserts",price:119,description:"Warm chocolate brownie",available:true}
+];
+let orders=JSON.parse(localStorage.getItem("tf_orders")||"[]");
+let tableCount=8;
+function save(){localStorage.setItem("tf_menu",JSON.stringify(menu));localStorage.setItem("tf_orders",JSON.stringify(orders))}
+function money(n){return "₹"+Number(n).toLocaleString("en-IN")}
+function msg(t){document.getElementById("authMsg").textContent=t}
+async function signIn(){
+ const email=document.getElementById("email").value.trim(),password=document.getElementById("password").value;
+ if(!email||!password)return msg("Enter your email and password.");
+ msg("Signing in...");
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+ if(error)return msg(error.message);
+ currentUser=data.user;openDashboard();
+}
+async function signUp(){
+ const email=document.getElementById("email").value.trim(),password=document.getElementById("password").value;
+ if(!email||password.length<6)return msg("Enter a valid email and password (minimum 6 characters).");
+ msg("Creating your account...");
+ const {data,error}=await db.auth.signUp({email,password});
+ if(error)return msg(error.message);
+ if(data.session){currentUser=data.user;openDashboard()}
+ else msg("Account created! Check your email to confirm, then log in.");
+}
+async function signOut(){await db.auth.signOut();currentUser=null;document.getElementById("app").classList.add("hidden");document.getElementById("auth").classList.remove("hidden")}
+function openDashboard(){
+ document.getElementById("auth").classList.add("hidden");document.getElementById("customer").classList.add("hidden");document.getElementById("app").classList.remove("hidden");showPage("overview");
+}
+db.auth.getSession().then(({data})=>{if(data.session){currentUser=data.session.user;openDashboard()}});
+function showPage(p,el){
+ page=p;document.getElementById("pageTitle").textContent=({overview:"Overview",orders:"Orders",kitchen:"Kitchen display",menu:"Menu management",tables:"Tables & QR"})[p];
+ document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
+ renderPage();
+}
+function renderPage(){
+ const root=document.getElementById("pageContent");
+ if(page==="overview"){
+  const revenue=orders.reduce((s,o)=>s+o.total,0);
+  root.innerHTML=`<div class="welcome"><div><h1>Good evening 👋</h1><p class="muted">Here's what's happening at your restaurant.</p></div><button class="btn" onclick="showPage('menu')">＋ Manage menu</button></div>
+  <div class="stats">
+   <div class="stat"><small>Total orders</small><strong>${orders.length}</strong><div class="trend">All demo orders</div></div>
+   <div class="stat"><small>Revenue</small><strong>${money(revenue)}</strong><div class="trend">Demo order total</div></div>
+   <div class="stat"><small>Menu items</small><strong>${menu.length}</strong><div class="trend">Across your menu</div></div>
+   <div class="stat"><small>Tables</small><strong>${tableCount}</strong><div class="trend">QR-ready links</div></div>
+  </div>
+  <div class="grid2"><div class="card"><div class="section-head"><h3>Recent orders</h3><button class="btn secondary" onclick="showPage('orders')">View all</button></div>${orders.length?orders.slice().reverse().slice(0,5).map(orderCard).join(""):'<div class="empty">No orders yet. Your new orders will appear here.</div>'}</div>
+  <div class="card"><h3>Quick actions</h3><div class="order-list">
+   <button class="btn secondary" onclick="showPage('menu')">＋ Add menu item</button>
+   <button class="btn secondary" onclick="showPage('tables')">▦ View table QR links</button>
+   <button class="btn secondary" onclick="window.open(customerUrl(1),'_blank')">↗ Preview customer menu</button>
+  </div></div></div>`;
+ }
+ if(page==="orders"){
+  root.innerHTML=`<div class="section-head"><div><h2>All orders</h2><p class="muted">Manage incoming restaurant orders.</p></div><button class="btn secondary" onclick="renderPage()">↻ Refresh</button></div><div class="card">${orders.length?orders.slice().reverse().map(orderCard).join(""):'<div class="empty">No orders yet. Place a test order from the customer menu.</div>'}</div>`;
+ }
+ if(page==="kitchen"){
+  root.innerHTML=`<div class="section-head"><div><h2>Kitchen display</h2><p class="muted">Track orders being prepared.</p></div><span class="pill green">Kitchen view</span></div><div class="order-list">${orders.filter(o=>o.status!=="Completed").slice().reverse().map(orderCard).join("")||'<div class="empty">Kitchen is clear. No pending orders.</div>'}</div>`;
+ }
+ if(page==="menu"){
+  root.innerHTML=`<div class="section-head"><div><h2>Your menu</h2><p class="muted">Add items and control availability.</p></div><button class="btn" onclick="addItem()">＋ Add item</button></div><div class="menu-grid">${menu.map(i=>`<div class="menu-item"><span class="pill">${esc(i.category)}</span><h3 style="margin-top:12px">${esc(i.name)}</h3><small>${esc(i.description||"")}</small><div class="price">${money(i.price)}</div><span class="pill ${i.available?'green':'red'}">${i.available?'Available':'Sold out'}</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn secondary" onclick="toggleItem(${i.id})">${i.available?'Mark sold out':'Make available'}</button><button class="btn danger" onclick="deleteItem(${i.id})">Delete</button></div></div>`).join("")}</div>`;
+ }
+ if(page==="tables"){
+  root.innerHTML=`<div class="section-head"><div><h2>Tables & QR links</h2><p class="muted">Open a link to preview the customer menu for that table.</p></div></div><div class="table-grid">${Array.from({length:tableCount},(_,i)=>`<div class="table-tile"><small>DINING TABLE</small><strong>${i+1}</strong><span class="pill green">QR link ready</span><p><a href="${customerUrl(i+1)}" target="_blank">Open menu ↗</a></p><button class="btn secondary" onclick="copyLink(${i+1})">Copy link</button></div>`).join("")}</div><p class="muted" style="margin-top:18px;font-size:12px">Note: These are preview links. After deployment, you can turn each link into a printable QR code.</p>`;
+ }
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function orderCard(o){
+ return `<div class="order"><div class="order-top"><div><strong>Order #${o.id}</strong><div class="muted" style="font-size:12px;margin-top:5px">Table ${o.table} · ${o.time}</div></div><span class="pill ${o.status==="Completed"?'green':o.status==="Preparing"?'orange':''}">${o.status}</span></div><div class="order-items">${o.items.map(i=>`${i.qty} × ${esc(i.name)}`).join(" · ")}${o.note?`<br>Note: ${esc(o.note)}`:""}</div><div class="order-top"><strong>${money(o.total)}</strong><div class="order-actions">${o.status==="New"?`<button class="btn" onclick="updateOrder(${o.id},'Preparing')">Accept order</button>`:""}${o.status==="Preparing"?`<button class="btn" onclick="updateOrder(${o.id},'Completed')">Mark ready</button>`:""}${o.status==="Completed"?'<span class="pill green">Done</span>':""}</div></div></div>`;
+}
+function updateOrder(id,status){orders=orders.map(o=>o.id===id?{...o,status}:o);save();renderPage()}
+function addItem(){
+ document.getElementById("modalRoot").innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal"><h2>Add menu item</h2><div class="field"><label>Item name</label><input id="newName" placeholder="e.g. Paneer Tikka"></div><div class="field"><label>Category</label><input id="newCategory" placeholder="e.g. Main course"></div><div class="field"><label>Price (₹)</label><input id="newPrice" type="number" min="1" placeholder="199"></div><div class="field"><label>Description</label><input id="newDesc" placeholder="Short description"></div><div class="modal-actions"><button class="btn secondary" onclick="closeModal()">Cancel</button><button class="btn" onclick="saveItem()">Add item</button></div></div></div>`;
+}
+function closeModal(){document.getElementById("modalRoot").innerHTML=""}
+function saveItem(){
+ const name=document.getElementById("newName").value.trim(),category=document.getElementById("newCategory").value.trim()||"Other",price=Number(document.getElementById("newPrice").value),description=document.getElementById("newDesc").value.trim();
+ if(!name||price<=0)return alert("Enter an item name and valid price.");
+ menu.push({id:Date.now(),name,category,price,description,available:true});save();closeModal();renderPage();
+}
+function toggleItem(id){menu=menu.map(i=>i.id===id?{...i,available:!i.available}:i);save();renderPage()}
+function deleteItem(id){if(confirm("Delete this menu item?")){menu=menu.filter(i=>i.id!==id);save();renderPage()}}
+function customerUrl(t){return location.href.split("?")[0]+"?menu=1&table="+t}
+async function copyLink(t){try{await navigator.clipboard.writeText(customerUrl(t));alert("Table "+t+" link copied!")}catch(e){prompt("Copy this link:",customerUrl(t))}}
+function openCustomer(){
+ document.getElementById("auth").classList.add("hidden");document.getElementById("app").classList.add("hidden");document.getElementById("customer").classList.remove("hidden");
+ const params=new URLSearchParams(location.search),table=Number(params.get("table"))||1;
+ document.getElementById("tableLabel").textContent="Table "+table;
+ const cats=[...new Set(menu.map(i=>i.category))];
+ document.getElementById("customerMenu").innerHTML=cats.map(cat=>`<div class="customer-category">${esc(cat)}</div>${menu.filter(i=>i.category===cat&&i.available).map(i=>`<div class="food"><div><b>${esc(i.name)}</b><p>${esc(i.description||"")}</p><strong>${money(i.price)}</strong></div><button onclick="addCart(${i.id})">＋ Add</button></div>`).join("")}`).join("");
+ window.currentTable=table;updateCart();
+}
+function addCart(id){cart[id]=(cart[id]||0)+1;updateCart()}
+function updateCart(){const total=menu.reduce((s,i)=>s+i.price*(cart[i.id]||0),0),count=Object.values(cart).reduce((a,b)=>a+b,0);document.getElementById("cartTotal").textContent=money(total)+(count?" · "+count+" items":"")}
+function placeOrder(){
+ const items=menu.filter(i=>cart[i.id]).map(i=>({name:i.name,qty:cart[i.id],price:i.price}));
+ if(!items.length)return alert("Please add an item to your cart first.");
+ const total=items.reduce((s,i)=>s+i.price*i.qty,0);
+ const order={id:Date.now().toString().slice(-6),table:window.currentTable||1,items,total,note:document.getElementById("customerNote").value.trim(),status:"New",time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})};
+ orders.push(order);save();cart={};updateCart();
+ alert("Demo order placed! It is saved in this browser only.");
+}
+if(new URLSearchParams(location.search).get("menu")==="1")openCustomer();
+</script>
+</body>
+</html>
